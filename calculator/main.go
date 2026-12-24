@@ -6,8 +6,9 @@ import (
 	"log"
 	"math"
 	"net/http"
+	"strconv"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 // Calculation: request aur history dono ke liye
@@ -23,15 +24,17 @@ var db *sql.DB
 
 func main() {
 	var err error
-	db, err = sql.Open("sqlite", "calculator.db")
+	// password code mein nahi, PGPASSWORD se aata hai
+	db, err = sql.Open("pgx", "postgres://aashir@localhost:5432/calculator")
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
 
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS history (
-		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		a REAL, b REAL, op TEXT, result REAL)`)
+		id SERIAL PRIMARY KEY,
+		a DOUBLE PRECISION, b DOUBLE PRECISION,
+		op TEXT, result DOUBLE PRECISION)`)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -84,13 +87,13 @@ func calculate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	res, err := db.Exec("INSERT INTO history (a, b, op, result) VALUES (?, ?, ?, ?)",
-		a, b, c.Op, c.Result)
+	err := db.QueryRow(
+		"INSERT INTO history (a, b, op, result) VALUES ($1, $2, $3, $4) RETURNING id",
+		a, b, c.Op, c.Result).Scan(&c.ID)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	c.ID, _ = res.LastInsertId()
 	send(w, http.StatusCreated, c)
 }
 
@@ -119,7 +122,12 @@ func history(w http.ResponseWriter, r *http.Request) {
 }
 
 func remove(w http.ResponseWriter, r *http.Request) {
-	res, err := db.Exec("DELETE FROM history WHERE id = ?", r.PathValue("id"))
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		fail(w, http.StatusBadRequest, "id number honi chahiye")
+		return
+	}
+	res, err := db.Exec("DELETE FROM history WHERE id = $1", id)
 	if err != nil {
 		fail(w, http.StatusInternalServerError, err.Error())
 		return
