@@ -27,8 +27,6 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.auth.Register(req.Username, req.Password)
 	switch {
-	case errors.Is(err, service.ErrShortInput):
-		sendError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, service.ErrUserExists):
 		sendError(w, http.StatusConflict, err.Error())
 	case err != nil:

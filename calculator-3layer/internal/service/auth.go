@@ -5,13 +5,11 @@ import (
 	"errors"
 	"time"
 
-
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
 var (
-	ErrShortInput   = errors.New("username kam az kam 3 aur password 8 characters ka ho")
 	ErrUserExists   = errors.New("user ban nahi saka, shayad username pehle se hai")
 	ErrInvalidLogin = errors.New("username ya password ghalat hai")
 )
@@ -33,9 +31,6 @@ func NewAuth(repo Repository, secret string) *AuthService {
 }
 
 func (s *AuthService) Register(username, password string) error {
-	if len(username) < 3 || len(password) < 8 {
-		return ErrShortInput
-	}
 	// password kabhi seedha save nahi karte, hash karte hain
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
