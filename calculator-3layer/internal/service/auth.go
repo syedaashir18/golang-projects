@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"calculator-api/internal/repository"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -25,11 +24,11 @@ type Claims struct {
 }
 
 type AuthService struct {
-	repo   *repository.Repository
+	repo   Repository
 	secret []byte
 }
 
-func NewAuth(repo *repository.Repository, secret string) *AuthService {
+func NewAuth(repo Repository, secret string) *AuthService {
 	return &AuthService{repo: repo, secret: []byte(secret)}
 }
 

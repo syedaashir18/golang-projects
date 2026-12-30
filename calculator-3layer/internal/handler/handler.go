@@ -8,43 +8,24 @@ import (
 	"net/http"
 	"strconv"
 
-	"calculator-api/internal/model"
 	"calculator-api/internal/service"
 )
 
 type Handler struct {
-	auth *service.AuthService
-	calc *service.CalculatorService
+	auth Authenticator
+	calc Calculator
 }
 
-func New(auth *service.AuthService, calc *service.CalculatorService) *Handler {
+func New(auth Authenticator, calc Calculator) *Handler {
 	return &Handler{auth: auth, calc: calc}
 }
 
-func (h *Handler) Routes() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("POST /register", h.register)
-	mux.HandleFunc("POST /login", h.login)
-	mux.HandleFunc("POST /calculate", h.Authenticate(h.calculate))
-	mux.HandleFunc("GET /history", h.Authenticate(h.history))
-	// pehle authentication, phir authorization
-	mux.HandleFunc("GET /admin/history", h.Authenticate(RequireRole(model.RoleAdmin, h.allHistory)))
-	mux.HandleFunc("DELETE /history/{id}", h.Authenticate(RequireRole(model.RoleAdmin, h.remove)))
-	return mux
-}
-
-type credentials struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
-}
-
 func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
-	var c credentials
-	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
-		sendError(w, http.StatusBadRequest, "invalid JSON")
+	var req registerRequest
+	if !bind(w, r, &req) {
 		return
 	}
-	err := h.auth.Register(c.Username, c.Password)
+	err := h.auth.Register(req.Username, req.Password)
 	switch {
 	case errors.Is(err, service.ErrShortInput):
 		sendError(w, http.StatusBadRequest, err.Error())
@@ -58,12 +39,11 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
-	var c credentials
-	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
-		sendError(w, http.StatusBadRequest, "invalid JSON")
+	var req loginRequest
+	if !bind(w, r, &req) {
 		return
 	}
-	token, err := h.auth.Login(c.Username, c.Password)
+	token, err := h.auth.Login(req.Username, req.Password)
 	switch {
 	case errors.Is(err, service.ErrInvalidLogin):
 		sendError(w, http.StatusUnauthorized, err.Error())
@@ -75,13 +55,8 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) calculate(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		A        *float64 `json:"a"`
-		B        *float64 `json:"b"`
-		Op       string   `json:"op"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.A == nil || req.B == nil {
-		sendError(w, http.StatusBadRequest, "sahi JSON me a, b aur op bhejein")
+	var req calculateRequest
+	if !bind(w, r, &req) {
 		return
 	}
 	result, err := h.calc.Calculate(currentUser(r).UserID, *req.A, *req.B, req.Op)
@@ -114,9 +89,10 @@ func (h *Handler) allHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		sendError(w, http.StatusBadRequest, "id number honi chahiye")
+	// input parameter validation: id positive number ho
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || validate.Var(id, "gt=0") != nil {
+		sendError(w, http.StatusBadRequest, "id positive number honi chahiye")
 		return
 	}
 	err = h.calc.Delete(id)

@@ -13,10 +13,10 @@ type User struct {
 }
 
 type Calculation struct {
-	ID       int64   `json:"id"`
-	UserID   int64   `json:"user_id"`
-	A        float64 `json:"a"`
-	B        float64 `json:"b"`
-	Op       string  `json:"op"`
-	Result   float64 `json:"result"`
+	ID     int64   `json:"id"`
+	UserID int64   `json:"user_id"`
+	A      float64 `json:"first_num"`
+	B      float64 `json:"sec_num"`
+	Op     string  `json:"op"`
+	Result float64 `json:"result"`
 }

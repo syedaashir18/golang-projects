@@ -5,37 +5,14 @@ import (
 	"database/sql"
 
 	"calculator-api/internal/model"
-
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type Repository struct {
 	db *sql.DB
 }
 
-func New(url string) (*Repository, error) {
-	db, err := sql.Open("pgx", url)
-	if err != nil {
-		return nil, err
-	}
-	_, err = db.Exec(`
-	CREATE TABLE IF NOT EXISTS users (
-		id            SERIAL PRIMARY KEY,
-		username      TEXT NOT NULL UNIQUE,
-		password_hash TEXT NOT NULL,
-		role          TEXT NOT NULL DEFAULT 'user'
-	);
-	CREATE TABLE IF NOT EXISTS history (
-		id       SERIAL PRIMARY KEY,
-		a DOUBLE PRECISION, b DOUBLE PRECISION,
-		op TEXT, result DOUBLE PRECISION
-	);
-	-- purani history table mein naya column, data delete nahi hota
-	ALTER TABLE history ADD COLUMN IF NOT EXISTS user_id INTEGER;`)
-	if err != nil {
-		return nil, err
-	}
-	return &Repository{db: db}, nil
+func New(db *sql.DB) *Repository {
+	return &Repository{db: db}
 }
 
 func (r *Repository) CreateUser(username, hash string) error {

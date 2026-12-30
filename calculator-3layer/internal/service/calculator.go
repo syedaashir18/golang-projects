@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"calculator-api/internal/model"
-	"calculator-api/internal/repository"
 )
 
 var (
@@ -16,10 +15,10 @@ var (
 )
 
 type CalculatorService struct {
-	repo *repository.Repository
+	repo Repository
 }
 
-func NewCalculator(repo *repository.Repository) *CalculatorService {
+func NewCalculator(repo Repository) *CalculatorService {
 	return &CalculatorService{repo: repo}
 }
 
