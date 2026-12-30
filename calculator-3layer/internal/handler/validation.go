@@ -23,7 +23,7 @@ type loginRequest struct {
 
 type calculateRequest struct {
 	A  *float64 `json:"first_num" validate:"required"` // pointer: 0 bhi valid hai
-	B  *float64 `json:"sec_num" validate:"required"`
+	B  *float64 `json:"second_num" validate:"required"`
 	Op string   `json:"op" validate:"required,oneof=+ - * /"`
 }
 

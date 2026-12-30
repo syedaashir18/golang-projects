@@ -1,6 +1,9 @@
 package handler
 
 import (
+	"context"
+	"io"
+
 	"calculator-api/internal/model"
 	"calculator-api/internal/service"
 )
@@ -18,4 +21,5 @@ type Calculator interface {
 	History(userID int64) ([]model.Calculation, error)
 	AllHistory() ([]model.Calculation, error)
 	Delete(id int64) error
+	ProcessBatch(ctx context.Context, userID int64, r io.Reader) (model.Batch, error)
 }

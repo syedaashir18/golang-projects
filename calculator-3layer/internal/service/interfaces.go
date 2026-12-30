@@ -1,6 +1,10 @@
 package service
 
-import "calculator-api/internal/model"
+import (
+	"context"
+
+	"calculator-api/internal/model"
+)
 
 // Interface 1: service ko database se kya chahiye
 type Repository interface {
@@ -10,4 +14,5 @@ type Repository interface {
 	History(userID int64) ([]model.Calculation, error)
 	AllHistory() ([]model.Calculation, error)
 	Delete(id int64) (bool, error)
+	SaveBatch(ctx context.Context, userID int64, batch model.Batch) error
 }

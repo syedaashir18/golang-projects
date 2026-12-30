@@ -24,25 +24,12 @@ func NewCalculator(repo Repository) *CalculatorService {
 
 func (s *CalculatorService) Calculate(userID int64, a, b float64, op string) (model.Calculation, error) {
 	c := model.Calculation{UserID: userID, A: a, B: b, Op: op}
-	switch op {
-	case "+":
-		c.Result = a + b
-	case "-":
-		c.Result = a - b
-	case "*":
-		c.Result = a * b
-	case "/":
-		if b == 0 {
-			return c, ErrDivideByZero
-		}
-		c.Result = a / b
-	default:
-		return c, ErrOperator
+	result, err := compute(a, b, op)
+	if err != nil {
+		return c, err
 	}
-	if math.IsInf(c.Result, 0) {
-		return c, ErrTooBig
-	}
-	err := s.repo.SaveCalculation(&c)
+	c.Result = result
+	err = s.repo.SaveCalculation(&c)
 	return c, err
 }
 
@@ -60,4 +47,28 @@ func (s *CalculatorService) Delete(id int64) error {
 		return ErrNotFound
 	}
 	return err
+}
+
+// compute: asal hisaab, single aur batch dono use karte hain
+func compute(a, b float64, op string) (float64, error) {
+	var result float64
+	switch op {
+	case "+":
+		result = a + b
+	case "-":
+		result = a - b
+	case "*":
+		result = a * b
+	case "/":
+		if b == 0 {
+			return 0, ErrDivideByZero
+		}
+		result = a / b
+	default:
+		return 0, ErrOperator
+	}
+	if math.IsInf(result, 0) {
+		return 0, ErrTooBig
+	}
+	return result, nil
 }

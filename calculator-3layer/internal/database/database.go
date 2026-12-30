@@ -20,7 +20,16 @@ const schema = `
 		op TEXT, result DOUBLE PRECISION
 	);
 	-- purani history table mein naya column, data delete nahi hota
-	ALTER TABLE history ADD COLUMN IF NOT EXISTS user_id INTEGER;`
+	ALTER TABLE history ADD COLUMN IF NOT EXISTS user_id INTEGER;
+	CREATE TABLE IF NOT EXISTS batch_results (
+		batch_id TEXT NOT NULL,
+		user_id  INTEGER NOT NULL,
+		row_num  INTEGER NOT NULL,
+		first_num TEXT, second_num TEXT, op TEXT,
+		result DOUBLE PRECISION,
+		error  TEXT,
+		PRIMARY KEY (batch_id, row_num)
+	);`
 
 func Connect(url string) (*sql.DB, error) {
 	db, err := sql.Open("pgx", url)
